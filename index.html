@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fabric Cover &amp; Porosity Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#211E1A;
+    --canvas:#F1EBDD;
+    --canvas-2:#E7DFCB;
+    --indigo:#213A52;
+    --indigo-2:#2F5170;
+    --gold:#C08A2E;
+    --rust:#A8462F;
+    --line:#C9BEA3;
+    --white:#FBF8F0;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--canvas);color:var(--ink);font-family:'Inter',sans-serif;}
+  body{padding:32px 20px 60px;}
+  .wrap{max-width:1160px;margin:0 auto;}
+
+  header{margin-bottom:28px;border-bottom:2px solid var(--ink);padding-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(28px,4vw,42px);margin:0;letter-spacing:-0.01em;line-height:1.02;}
+  h1 em{font-style:italic;color:var(--rust);}
+  .sub{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--indigo);text-transform:uppercase;letter-spacing:.08em;max-width:340px;text-align:right;}
+
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:28px;}
+  @media (max-width:860px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:var(--white);border:1px solid var(--line);border-radius:2px;padding:22px 22px 26px;}
+  .panel + .panel{margin-top:20px;}
+  .panel h2{font-family:'Fraunces',serif;font-size:15px;font-weight:600;margin:0 0 16px;text-transform:uppercase;letter-spacing:.06em;color:var(--indigo);display:flex;align-items:center;gap:8px;}
+  .panel h2 .n{font-family:'IBM Plex Mono',monospace;color:var(--gold);}
+
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:0;}
+  .field label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:500;margin-bottom:6px;}
+  .field label .val{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--rust);font-weight:600;}
+  .field input[type=range]{width:100%;accent-color:var(--indigo);height:4px;}
+  .field .num{display:flex;gap:8px;align-items:center;margin-top:4px;}
+  .field input[type=number]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:2px;font-family:'IBM Plex Mono',monospace;font-size:13px;background:var(--canvas);color:var(--ink);}
+  .field .unit{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7a7360;white-space:nowrap;}
+
+  .mode-toggle{display:flex;border:1px solid var(--indigo);border-radius:2px;overflow:hidden;margin-bottom:18px;}
+  .mode-toggle button{flex:1;background:var(--white);border:none;padding:8px 6px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;color:var(--indigo);}
+  .mode-toggle button.active{background:var(--indigo);color:var(--white);}
+
+  .weave-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .weave-chip{border:1px solid var(--line);background:var(--canvas);border-radius:2px;padding:10px 8px;cursor:pointer;text-align:left;font-family:'IBM Plex Mono',monospace;transition:.12s;}
+  .weave-chip .wname{font-size:12px;font-weight:600;color:var(--ink);display:block;}
+  .weave-chip .wsub{font-size:10px;color:#7a7360;display:block;margin-top:2px;}
+  .weave-chip.active{background:var(--indigo);border-color:var(--indigo);}
+  .weave-chip.active .wname{color:var(--white);}
+  .weave-chip.active .wsub{color:#B9C7D2;}
+  .weave-chip:hover{border-color:var(--gold);}
+
+  .weave-facts{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#57503f;line-height:1.9;}
+  .weave-facts b{color:var(--indigo);}
+
+  .weave-stage{background:var(--indigo);border-radius:2px;padding:18px;position:relative;overflow:hidden;}
+  .weave-stage .cap{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#B9C7D2;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;display:flex;justify-content:space-between;}
+  .weave-stage .cap b{color:var(--gold);}
+  svg#loom{width:100%;height:auto;display:block;border-radius:1px;}
+
+  .readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:20px;}
+  @media (max-width:640px){.readouts{grid-template-columns:repeat(2,1fr);}}
+  .stat{background:var(--white);padding:16px 14px;}
+  .stat .label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#7a7360;margin-bottom:6px;}
+  .stat .value{font-family:'Fraunces',serif;font-size:26px;font-weight:600;color:var(--indigo);line-height:1;}
+  .stat .value sup{font-size:14px;}
+  .stat .value.warn{color:var(--rust);}
+  .stat .sub2{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7a7360;margin-top:4px;}
+
+  .porosity-hero{margin-top:20px;padding:22px 24px;border:1px solid var(--line);background:linear-gradient(135deg,var(--white) 0%, var(--canvas-2) 100%);border-radius:2px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;}
+  .porosity-hero .big{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(48px,7vw,72px);color:var(--rust);line-height:1;}
+  .porosity-hero .big span{font-size:.45em;color:var(--indigo);font-weight:600;}
+  .porosity-hero .desc{flex:1;min-width:220px;font-size:13.5px;line-height:1.5;color:#4a4436;}
+  .porosity-hero .desc b{color:var(--ink);}
+  .bar-track{height:10px;background:var(--canvas-2);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:8px;}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--indigo),var(--gold));}
+
+  .weave-readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:16px;}
+  @media (max-width:640px){.weave-readouts{grid-template-columns:1fr;}}
+  .weave-readouts .stat .value{font-size:22px;}
+
+  .warning{margin-top:14px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--rust);border:1px dashed var(--rust);padding:8px 10px;border-radius:2px;display:none;}
+  .warning.show{display:block;}
+
+  .formula-note{margin-top:22px;font-size:12px;color:#7a7360;font-family:'IBM Plex Mono',monospace;line-height:1.7;border-top:1px dashed var(--line);padding-top:14px;}
+  .formula-note code{color:var(--indigo);}
+
+  footer{margin-top:34px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8a8367;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Cover &amp; <em>Porosity</em></h1>
+    <div class="sub">Fabric geometry calculator — Grosberg &amp; Peirce fractional-cover method, extended for weave structure</div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: controls -->
+    <div>
+      <div class="panel">
+        <h2><span class="n">01</span> Thread spacing</h2>
+        <div class="mode-toggle">
+          <button id="btnImp" class="active">EPI / PPI</button>
+          <button id="btnMet">ends·picks / cm</button>
+        </div>
+
+        <div class="field">
+          <label>Warp density <span class="val" id="epiVal">28</span></label>
+          <input type="range" id="epi" min="4" max="140" step="1" value="28">
+          <div class="num"><span class="unit" id="epiUnit">ends per inch (EPI)</span></div>
+        </div>
+
+        <div class="field">
+          <label>Weft density <span class="val" id="ppiVal">25</span></label>
+          <input type="range" id="ppi" min="4" max="140" step="1" value="25">
+          <div class="num"><span class="unit" id="ppiUnit">picks per inch (PPI)</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="n">02</span> Yarn linear density</h2>
+        <div class="field">
+          <label>Warp count <span class="val" id="texWVal">20</span> tex</label>
+          <input type="range" id="texW" min="5" max="120" step="1" value="20">
+        </div>
+        <div class="field">
+          <label>Weft count <span class="val" id="texFVal">21</span> tex</label>
+          <input type="range" id="texF" min="5" max="120" step="1" value="21">
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="n">03</span> Fibre density</h2>
+        <div class="field">
+          <label>Warp fibre <span class="val" id="rhoWVal">1.52</span> g/cm³</label>
+          <input type="range" id="rhoW" min="0.90" max="2.60" step="0.01" value="1.52">
+          <div class="num"><span class="unit">cotton 1.52 · nylon 1.14 · wool 1.31 · PES 1.38</span></div>
+        </div>
+        <div class="field">
+          <label>Weft fibre <span class="val" id="rhoFVal">1.52</span> g/cm³</label>
+          <input type="range" id="rhoF" min="0.90" max="2.60" step="0.01" value="1.52">
+          <div class="num"><span class="unit">cotton 1.52 · nylon 1.14 · wool 1.31 · PES 1.38</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="n">04</span> Weave structure</h2>
+        <div class="weave-chips" id="weaveChips"></div>
+        <div class="weave-facts" id="weaveFacts"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: visualization + results -->
+    <div>
+      <div class="panel" style="padding:20px;">
+        <div class="weave-stage">
+          <div class="cap"><span>Interlacement pattern, drawn to scale</span><b id="capScale">—</b></div>
+          <svg id="loom" viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <div class="readouts">
+          <div class="stat">
+            <div class="label">Warp diameter</div>
+            <div class="value" id="d1"></div>
+            <div class="sub2">Grosberg: d = 4.44√(tex/ρ)×10⁻³ cm</div>
+          </div>
+          <div class="stat">
+            <div class="label">Weft diameter</div>
+            <div class="value" id="d2"></div>
+            <div class="sub2">same formula, weft values</div>
+          </div>
+          <div class="stat">
+            <div class="label">Warp cover, C₁</div>
+            <div class="value" id="c1"></div>
+            <div class="sub2">fraction of width covered</div>
+          </div>
+          <div class="stat">
+            <div class="label">Weft cover, C₂</div>
+            <div class="value" id="c2"></div>
+            <div class="sub2">fraction of width covered</div>
+          </div>
+        </div>
+
+        <div class="porosity-hero">
+          <div>
+            <div class="big" id="porosityBig">—<span>%</span></div>
+            <div class="bar-track"><div class="bar-fill" id="porosityBar" style="width:0%"></div></div>
+          </div>
+          <div class="desc">
+            <b>Nominal (projected) porosity</b> is the open, uncovered fraction of the fabric's plan-view area — this depends only on thread count and diameter, so it is the <b>same number for any weave</b> at a given EPI/PPI/count: <code>C = C₁ + C₂ − C₁C₂</code>, porosity <code>= 1 − C</code>.
+            Total nominal cloth cover right now: <b id="coverInline">—</b>.
+          </div>
+        </div>
+
+        <div class="weave-readouts">
+          <div class="stat">
+            <div class="label">Average float length</div>
+            <div class="value" id="floatLen">—</div>
+            <div class="sub2" id="floatSub">picks a thread crosses before interlacing</div>
+          </div>
+          <div class="stat">
+            <div class="label">Effective (permeability) porosity</div>
+            <div class="value" id="effPorosity">—</div>
+            <div class="sub2">nominal porosity adjusted by weave tortuosity factor — longer floats give straighter, less tortuous through-paths, so real air/light permeability runs a little higher than the nominal figure for the same cover</div>
+          </div>
+          <div class="stat">
+            <div class="label">Sett vs. jamming limit</div>
+            <div class="value" id="jamHeadroom">—</div>
+            <div class="sub2">current cover as % of this weave's rule-of-thumb maximum weavable cover — plain weave jams earliest, sateen latest, for identical yarns</div>
+          </div>
+        </div>
+
+        <div class="warning" id="warnBox">⚠ Warp + weft cover implies threads overlapping beyond touching — this sett is not physically weavable at these counts.</div>
+        <div class="warning" id="jamWarn">⚠ This sett is at or beyond the estimated jamming point for the selected weave — the fabric would be very difficult or impossible to weave without reducing sett, count, or switching to a weave with longer floats.</div>
+
+        <div class="formula-note">
+          n₁, n₂ = threads/cm (from EPI, PPI ÷ 2.54) &nbsp;·&nbsp; <code>d = 4.44√(T/ρ)×10⁻³</code> cm &nbsp;·&nbsp;
+          <code>C₁ = d₁n₁</code>, <code>C₂ = d₂n₂</code> &nbsp;·&nbsp; <code>C = C₁+C₂−C₁C₂</code> &nbsp;·&nbsp; <code>Porosity % = 100(1−C)</code><br>
+          Weave-structure figures (float length, tortuosity factor, max practical cover) are engineering rules of thumb, not exact formulae from the source text — nominal cover/porosity above is weave-independent by definition, since it is a plan-view (shadow) measurement.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Based on the fractional-cover treatment of woven-fabric structure — Grosberg yarn-diameter formula and Peirce cover factor, extended with standard weave-repeat / float-length relationships.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let metric=false;
+
+const WEAVES = {
+  plain:    {label:'Plain',        sub:'1/1',  type:'twill', repeat:2, up:1, floatLen:1, maxCover:0.70},
+  twill21:  {label:'Twill',        sub:'2/1',  type:'twill', repeat:3, up:2, floatLen:2, maxCover:0.78},
+  twill22:  {label:'Twill',        sub:'2/2',  type:'twill', repeat:4, up:2, floatLen:2, maxCover:0.82},
+  twill31:  {label:'Twill',        sub:'3/1',  type:'twill', repeat:4, up:3, floatLen:3, maxCover:0.85},
+  sateen5:  {label:'Sateen',       sub:'5-end',type:'satin', repeat:5, move:2, floatLen:4, maxCover:0.90},
+  sateen8:  {label:'Sateen',       sub:'8-end',type:'satin', repeat:8, move:3, floatLen:7, maxCover:0.94},
+};
+let currentWeave='plain';
+
+function buildChips(){
+  const box=$('weaveChips');
+  box.innerHTML='';
+  Object.keys(WEAVES).forEach(key=>{
+    const w=WEAVES[key];
+    const btn=document.createElement('button');
+    btn.className='weave-chip'+(key===currentWeave?' active':'');
+    btn.innerHTML=`<span class="wname">${w.label}</span><span class="wsub">${w.sub} · float ${w.floatLen}</span>`;
+    btn.addEventListener('click',()=>{ currentWeave=key; buildChips(); update(); });
+    box.appendChild(btn);
+  });
+}
+
+const epi=$('epi'), ppi=$('ppi'), texW=$('texW'), texF=$('texF'), rhoW=$('rhoW'), rhoF=$('rhoF');
+
+function fmt(x,d=3){return Number(x).toFixed(d);}
+
+function isWarpOnTop(c,r,w){
+  const R=w.repeat;
+  if(w.type==='satin'){
+    const m=w.move;
+    const interlaceCol = ((r*m)%R+R)%R;
+    const pos = ((c%R)+R)%R;
+    return pos!==interlaceCol;
+  } else {
+    const U=w.up;
+    const pos = ((c-r)%R+R)%R;
+    return pos<U;
+  }
+}
+
+function update(){
+  $('epiVal').textContent=epi.value;
+  $('ppiVal').textContent=ppi.value;
+  $('texWVal').textContent=texW.value;
+  $('texFVal').textContent=texF.value;
+  $('rhoWVal').textContent=Number(rhoW.value).toFixed(2);
+  $('rhoFVal').textContent=Number(rhoF.value).toFixed(2);
+
+  const w = WEAVES[currentWeave];
+
+  const n1 = metric ? parseFloat(epi.value) : parseFloat(epi.value)/2.54;
+  const n2 = metric ? parseFloat(ppi.value) : parseFloat(ppi.value)/2.54;
+
+  const T1=parseFloat(texW.value), T2=parseFloat(texF.value);
+  const rho1=parseFloat(rhoW.value), rho2=parseFloat(rhoF.value);
+
+  const d1 = 4.44*Math.sqrt(T1/rho1)*1e-3;
+  const d2 = 4.44*Math.sqrt(T2/rho2)*1e-3;
+
+  const C1 = d1*n1;
+  const C2 = d2*n2;
+  const C  = C1+C2-C1*C2;
+  const porosity = 1-C;
+
+  $('d1').textContent = fmt(d1*10,4)+' mm';
+  $('d2').textContent = fmt(d2*10,4)+' mm';
+  $('c1').textContent = fmt(C1,3);
+  $('c2').textContent = fmt(C2,3);
+
+  const poroPct = porosity*100;
+  $('porosityBig').innerHTML = fmt(Math.max(poroPct,0),1)+'<span>%</span>';
+  $('porosityBar').style.width = Math.min(Math.max(poroPct,0),100)+'%';
+  $('coverInline').textContent = fmt(Math.min(Math.max(C,0),1)*100,1)+'% covered';
+
+  const warn=$('warnBox');
+  if(C>1 || C1>1 || C2>1){ warn.classList.add('show'); $('porosityBig').classList.add('warn'); }
+  else { warn.classList.remove('show'); $('porosityBig').classList.remove('warn'); }
+
+  const floatLen = w.floatLen;
+  const tortuosity = 1 - 0.30/floatLen;
+  const effPoroCalc = poroPct + (tortuosity-0.70)/(0.96-0.70)*(0.15*(100-poroPct));
+  $('effPorosity').textContent = fmt(Math.min(100,Math.max(0,effPoroCalc)),1)+'%';
+
+  $('floatLen').textContent = floatLen;
+  $('floatSub').textContent = w.label+' '+w.sub+' — repeat of '+w.repeat+' threads';
+
+  const jamPct = (C / w.maxCover)*100;
+  $('jamHeadroom').textContent = fmt(Math.min(jamPct,999),0)+'%';
+  const jamWarn=$('jamWarn');
+  if(jamPct>=100){ jamWarn.classList.add('show'); } else { jamWarn.classList.remove('show'); }
+
+  const facts=$('weaveFacts');
+  facts.innerHTML = `<b>${w.label} ${w.sub}</b> — repeat ${w.repeat} threads, average float ${w.floatLen} · est. tortuosity factor τ ≈ ${tortuosity.toFixed(2)} · est. max practical cover ≈ ${(w.maxCover*100).toFixed(0)}%`;
+
+  drawLoom(n1,n2,d1,d2,w);
+}
+
+function drawLoom(n1,n2,d1,d2,w){
+  const s1=1/n1, s2=1/n2;
+  const svg=$('loom');
+  const W=600,H=340;
+  const pad=30;
+  const areaW=W-2*pad, areaH=H-2*pad;
+
+  const cmWindow = Math.max(s1*6, s2*6, 0.6);
+  const scale = areaW/cmWindow;
+  const scaleY = areaH/cmWindow;
+  const sc = Math.min(scale,scaleY);
+
+  $('capScale').textContent = w.label+' '+w.sub;
+
+  const nCols = Math.max(w.repeat+2, Math.floor(areaW/(sc*s1))+2);
+  const nRows = Math.max(w.repeat+2, Math.floor(areaH/(sc*s2))+2);
+
+  let parts = [];
+  parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#1B3247"/>`);
+
+  const originX = pad, originY = pad;
+  const thick2 = Math.max(d2*sc,1);
+  const thick1 = Math.max(d1*sc,1);
+
+  for(let r=0;r<nRows;r++){
+    const cy = originY + r*s2*sc;
+    if(cy - thick2/2 > H) continue;
+    parts.push(`<rect x="0" y="${(cy-thick2/2).toFixed(2)}" width="${W}" height="${thick2.toFixed(2)}" rx="${(thick2/2).toFixed(2)}" fill="#C9A25A" opacity="0.92"/>`);
+  }
+
+  for(let c=0;c<nCols;c++){
+    const cx = originX + c*s1*sc;
+    if(cx - thick1/2 > W) continue;
+    for(let r=0;r<nRows;r++){
+      if(!isWarpOnTop(c,r,w)) continue;
+      const cy = originY + r*s2*sc;
+      const segTop = cy - s2*sc/2;
+      const segH = s2*sc;
+      parts.push(`<rect x="${(cx-thick1/2).toFixed(2)}" y="${segTop.toFixed(2)}" width="${thick1.toFixed(2)}" height="${segH.toFixed(2)}" rx="${(thick1/2).toFixed(2)}" fill="#EDE3CC" opacity="0.96"/>`);
+    }
+  }
+
+  svg.innerHTML = parts.join('');
+}
+
+buildChips();
+[epi,ppi,texW,texF,rhoW,rhoF].forEach(el=>el.addEventListener('input',update));
+
+$('btnImp').addEventListener('click',()=>{
+  metric=false;
+  $('btnImp').classList.add('active'); $('btnMet').classList.remove('active');
+  $('epiUnit').textContent='ends per inch (EPI)'; $('ppiUnit').textContent='picks per inch (PPI)';
+  epi.min=4; epi.max=140; ppi.min=4; ppi.max=140;
+  update();
+});
+$('btnMet').addEventListener('click',()=>{
+  metric=true;
+  $('btnMet').classList.add('active'); $('btnImp').classList.remove('active');
+  $('epiUnit').textContent='ends per cm'; $('ppiUnit').textContent='picks per cm';
+  epi.min=2; epi.max=55; ppi.min=2; ppi.max=55;
+  update();
+});
+
+update();
+</script>
+</body>
+</html>
